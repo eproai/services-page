@@ -458,6 +458,12 @@
         </button>
         <button type="button" id="nav-user-admins-btn" class="left-nav-btn" onclick="navigateTo('user-admins')"><i data-icon="shield"></i> Teachers Directory</button>
         <button type="button" id="nav-user-changepass-btn" class="left-nav-btn" onclick="navigateTo('change-password')"><i data-icon="key"></i> Change Password</button>
+        <li>
+  <button type="button" id="nav-user-assignments-btn" class="left-nav-btn" onclick="navigateTo('user-assignments')">
+    <i data-icon="upload"></i> <span>Free Assignments</span>
+    <span id="sidebar-user-assign-badge" class="nav-badge hidden">0</span>
+  </button>
+</li>
       </nav>
 
       <!-- Teacher / Admin Menu -->
@@ -481,6 +487,12 @@
         </div>
         <button type="button" id="nav-admin-admins-btn" class="left-nav-btn" onclick="navigateTo('admin-admins')"><i data-icon="shield"></i> Manage Teachers</button>
         <button type="button" id="nav-admin-changepass-btn" class="left-nav-btn" onclick="navigateTo('change-password')"><i data-icon="key"></i> Change Password</button>
+        <li>
+  <button type="button" id="nav-admin-assignments-btn" class="left-nav-btn" onclick="navigateTo('admin-assignments')">
+    <i data-icon="file-check"></i> <span>Free Assignments</span>
+    <span id="sidebar-admin-assign-badge" class="nav-badge hidden">0</span>
+  </button>
+</li>
       </nav>
     </div>
 
@@ -861,6 +873,82 @@
     </section>
 
     <!-- Full Student Messages View (Send to Teacher & View Replies) -->
+    <!-- Student View: Free Assignments (Separate from Booked Services) -->
+    <section id="user-assignments-view" class="hidden">
+      <div class="page-header">
+        <div>
+          <h2><i data-icon="upload"></i> Free Assignments</h2>
+          <small style="color:#5f6368;">Upload assignments at no cost for teachers to download, check, and return feedback</small>
+        </div>
+        <button type="button" id="user-assign-refresh-btn" class="btn btn-outline btn-sm" onclick="refreshStudentAssignments(false)">
+          <i data-icon="refresh-cw"></i> Refresh
+        </button>
+      </div>
+
+      <div class="user-alert-banner" style="background:#f0fdf4; border-color:#86efac; color:#166534;">
+        <strong>100% Free — Separate from Booked Services:</strong> No payment or booking fee is required here.
+        Attach your file(s) below and choose a teacher (or All Teachers).
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Upload New Assignment</h3>
+        <form id="student-assignment-form" onsubmit="handleStudentAssignmentSubmit(event)">
+          <div class="form-grid-2">
+            <div>
+              <label>Send To Teacher <span class="req-star">*</span></label>
+              <select id="assign-teacher" required>
+                <option value="ALL">All Teachers</option>
+              </select>
+            </div>
+            <div>
+              <label>Subject <span class="req-star">*</span></label>
+              <input type="text" id="assign-subject" placeholder="e.g. Physics, Chemistry, Math" required />
+            </div>
+          </div>
+          <label>Assignment Title <span class="req-star">*</span></label>
+          <input type="text" id="assign-title" placeholder="e.g. Lab Report 2 — Projectile Motion" required />
+
+          <label>Upload Assignment File(s) <span class="req-star">*</span> <small style="color:#64748b; font-weight:400;">(max 10 MB per file)</small></label>
+          <input type="file" id="assign-files-input" multiple onchange="handleStudentAssignmentFilesSelected(event)" />
+          <ul id="student-assign-files-list" class="selected-files-list"></ul>
+
+          <label>Note for Teacher (Optional)</label>
+          <textarea id="assign-note" rows="2" placeholder="Any question or section you want checked carefully..."></textarea>
+
+          <button type="submit" id="student-assign-submit-btn" class="btn">
+            <i data-icon="upload"></i> Submit Free Assignment
+          </button>
+          <p id="student-assign-msg" style="margin:10px 0 0; font-weight:600;"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="page-header" style="margin-bottom:12px;">
+          <h3 style="margin:0;">My Submitted Assignments</h3>
+          <select id="student-assign-filter" style="width:auto; min-width:170px; margin:0;" onchange="renderStudentAssignmentsTable()">
+            <option value="ALL">All Submissions</option>
+            <option value="Submitted">Awaiting Check</option>
+            <option value="Checked">Checked / Returned</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Date</th>
+                <th>Subject &amp; Title</th>
+                <th>Teacher</th>
+                <th>My Files &amp; Note</th>
+                <th>Grade / Checked Files &amp; Feedback</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="student-assignments-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
     <section id="user-messages-view" class="hidden">
       <div class="page-header">
         <div>
@@ -930,6 +1018,37 @@
       <div class="page-header">
         <div>
           <h2 id="admin-section-title">Student Orders</h2>
+          <!-- Tab: Free Assignments (Separate from Booked Orders) -->
+      <div id="dash-tab-assignments" class="hidden">
+        <div class="card">
+          <div class="form-grid-2" style="margin-bottom:12px;">
+            <input type="text" id="admin-assign-search" placeholder="Search ID, student name, email, subject, title..." style="margin:0;" oninput="renderAdminAssignmentsTable()" />
+            <select id="admin-assign-filter" style="margin:0;" onchange="renderAdminAssignmentsTable()">
+              <option value="ALL">All Free Assignments</option>
+              <option value="Submitted">Needs Check</option>
+              <option value="Checked">Checked</option>
+              <option value="DIRECT">Assigned Directly to Me / All</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Date</th>
+                  <th>Student</th>
+                  <th>Subject &amp; Title</th>
+                  <th>Student Files (Download)</th>
+                  <th>Grade / Feedback / Checked Docs</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-assignments-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px;">
             <small id="admin-display-name" style="color:#5f6368;"></small>
             <span id="admin-role-badge-header"></span>
@@ -1227,7 +1346,40 @@
   </main>
 
   <!-- ====== MODALS ====== -->
+<!-- Teacher Check / Return Free Assignment Modal -->
+  <div id="check-assignment-modal" class="modal-backdrop hidden">
+    <div class="modal-box wide-modal">
+      <h3 class="modal-title" style="display:flex; align-items:center; justify-content:center; gap:7px;">
+        <i data-icon="file-check"></i> Check &amp; Return Assignment
+      </h3>
+      <div id="check-assign-summary" style="font-size:13px; color:#475569; margin-bottom:10px; text-align:center;"></div>
 
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">Student Uploaded File(s):</div>
+        <div id="check-assign-student-files"></div>
+      </div>
+      <div id="check-assign-student-note" class="hidden" style="margin-bottom:12px;"></div>
+
+      <label>Grade / Score (Optional)</label>
+      <input type="text" id="check-assign-grade" placeholder="e.g. 85%, A, 18/20, Pass" />
+
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:12px;">
+        <label>Upload Checked / Corrected File(s) (Optional)</label>
+        <input type="file" id="check-assign-files-input" multiple onchange="handleTeacherCheckedFilesSelected(event)" />
+        <ul id="check-assign-files-list" class="selected-files-list"></ul>
+      </div>
+
+      <label>Teacher Feedback / Comments</label>
+      <textarea id="check-assign-feedback" rows="3" placeholder="Write corrections, remarks, or guidance for the student..."></textarea>
+      <p id="check-assign-err" style="color:#d93025; font-size:13px; font-weight:600; margin:0;"></p>
+      <div class="modal-buttons">
+        <button type="button" id="submit-check-assign-btn" class="btn btn-success btn-sm" onclick="submitCheckFreeAssignment()">
+          <i data-icon="check"></i> Save &amp; Mark Checked
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCheckAssignmentModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
   <!-- View Payment / Action Notice Modal -->
   <div id="view-notice-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal">
@@ -1549,7 +1701,9 @@
       'minus': '<line x1="5" y1="12" x2="19" y2="12"/>',
       'external-link': '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
       'arrow-left': '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
-      'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>'
+      'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+      'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
     };
 
     const DUTY_META = {
@@ -1576,6 +1730,10 @@
     let loginCaptchaToken = '', registerCaptchaToken = '';
     let sessionLastActivityMs = 0, sessionTickIntervalId = null, sessionWarningShown = false;
     let sessionListenersAttached = false, lastActivityThrottleMs = 0;
+  let studentAssignmentsData = [], adminAssignmentsData = [];
+let unreadStudentAssignCount = 0, pendingAdminAssignCount = 0;
+let selectedStudentAssignFiles = [], selectedTeacherCheckedFiles = [];
+let activeAssignmentToCheck = null;
 
     // ====== HELPERS ======
     function icon(name) {
@@ -1725,7 +1883,8 @@
         'session-timeout-modal', 'confirm-modal', 'message-modal', 'forgot-modal',
         'view-notice-modal', 'view-docs-modal', 'notify-customer-modal',
         'complete-order-modal', 'reply-student-msg-modal', 'reset-user-pass-modal',
-        'reset-admin-pass-modal', 'edit-admin-modal', 'edit-service-modal'
+        'reset-admin-pass-modal', 'edit-admin-modal', 'edit-service-modal',
+        'check-assignment-modal'
       ].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
       pendingConfirmCallback = null;
     }
@@ -1759,6 +1918,15 @@
         'dash-quick-msg-form', 'student-send-msg-form', 'add-service-form',
         'add-admin-form', 'admin-add-user-form', 'send-admin-msg-form'
       ].forEach(id => { const f = document.getElementById(id); if (f) f.reset(); });
+
+     studentAssignmentsData = []; adminAssignmentsData = [];
+      unreadStudentAssignCount = 0; pendingAdminAssignCount = 0;
+      selectedStudentAssignFiles = []; selectedTeacherCheckedFiles = [];
+      activeAssignmentToCheck = null;
+      const af = document.getElementById('student-assignment-form'); if (af) af.reset();
+      renderSelectedFilesList('student-assign-files-list', selectedStudentAssignFiles, 'removeStudentAssignFile');
+      const am = document.getElementById('student-assign-msg'); if (am) am.innerText = '';
+      updateAssignmentBadges();
 
       renderSelectedFilesList('user-selected-files-list', selectedUserFiles, 'removeUserSelectedFile');
       document.getElementById('booking-msg').innerText = '';
@@ -1957,7 +2125,7 @@
       [
         'view-home', 'view-about', 'view-services', 'view-book', 'view-contact',
         'auth-view', 'view-change-password', 'user-dashboard-view',
-        'user-messages-view', 'user-admins-view', 'admin-view'
+       'user-messages-view', 'user-admins-view', 'user-assignments-view', 'admin-view'
       ].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
     }
     function setActiveNavButton(page) {
@@ -1967,7 +2135,9 @@
         'services': currentRole === 'user' ? 'nav-user-services-btn' : 'nav-services-btn',
         'book': 'nav-user-book-btn', 'user-dashboard': 'nav-user-dash-btn',
         'user-messages': 'nav-user-messages-btn', 'user-admins': 'nav-user-admins-btn',
-        'admin-orders': 'nav-admin-orders-btn', 'admin-student-messages': 'nav-admin-student-msgs-btn',
+        'user-assignments': 'nav-user-assignments-btn',
+        'admin-orders': 'nav-admin-orders-btn', 'admin-assignments': 'nav-admin-assignments-btn',
+        'admin-student-messages': 'nav-admin-student-msgs-btn',
         'admin-messages': 'nav-admin-messages-btn', 'admin-services': 'nav-admin-services-btn',
         'admin-users': 'nav-admin-users-btn', 'admin-admins': 'nav-admin-admins-btn',
         'change-password': currentRole === 'admin' ? 'nav-admin-changepass-btn' : 'nav-user-changepass-btn'
@@ -1978,7 +2148,7 @@
 
     function navigateTo(page) {
       closeMobileSidebar();
-      if ((page === 'book' || page === 'user-dashboard' || page === 'user-messages' || page === 'user-admins') && currentRole !== 'user') {
+     if ((page === 'book' || page === 'user-dashboard' || page === 'user-messages' || page === 'user-admins' || page === 'user-assignments') && currentRole !== 'user') {
         openAuthView('login'); return;
       }
       if (page.startsWith('admin-') && currentRole !== 'admin') { openAuthView('login'); return; }
@@ -2009,6 +2179,9 @@
       } else if (page === 'user-dashboard') {
         document.getElementById('user-dashboard-view').classList.remove('hidden');
         refreshUserDashboard(false);
+      } else if (page === 'user-assignments') {
+        document.getElementById('user-assignments-view').classList.remove('hidden');
+        refreshStudentAssignments(false);
       } else if (page === 'user-messages') {
         document.getElementById('user-messages-view').classList.remove('hidden');
         refreshStudentMessages(false);
@@ -2518,7 +2691,7 @@
 
     function populateStudentTeacherSelects(teachers) {
       const list = Array.isArray(teachers) ? teachers : [];
-      ['dash-msg-teacher', 'student-msg-teacher'].forEach(selId => {
+     ['dash-msg-teacher', 'student-msg-teacher', 'assign-teacher'].forEach(selId => {
         const sel = document.getElementById(selId);
         if (!sel) return;
         const cur = sel.value;
@@ -2565,6 +2738,7 @@
       document.getElementById('user-stat-replies').innerText = String(repliedCount);
 
       updateStudentBadges();
+      refreshStudentAssignments(true);
 
       const activeNotices = userOrdersData.filter(o => o.status === 'Pending' && o.paymentNotice);
       const banner = document.getElementById('user-notifications-banner');
@@ -2819,7 +2993,7 @@
       if (currentRole !== 'admin') return;
       currentAdminTab = tabKey || 'orders';
 
-      ['orders', 'student-messages', 'messages', 'services', 'users', 'admins'].forEach(t => {
+      ['orders', 'assignments', 'student-messages', 'messages', 'services', 'users', 'admins'].forEach(t => {
         const el = document.getElementById(`dash-tab-${t}`);
         if (el) el.classList.add('hidden');
       });
@@ -2829,6 +3003,7 @@
 
       const titles = {
         'orders': 'Student Orders',
+        'assignments': 'Free Assignments',
         'student-messages': 'Student Messages',
         'messages': 'Internal Teacher Chat',
         'services': 'Manage Academic Services',
@@ -2840,9 +3015,10 @@
       if (targetEl) targetEl.classList.remove('hidden');
 
       updateAdminHeaderAndBadges();
-
-      if (currentAdminTab === 'orders') {
+if (currentAdminTab === 'orders') {
         filterOrders();
+      } else if (currentAdminTab === 'assignments') {
+        refreshTeacherAssignments(false);
       } else if (currentAdminTab === 'student-messages') {
         renderAdminStudentMessagesList();
       } else if (currentAdminTab === 'messages') {
@@ -2944,8 +3120,9 @@
       allStudentMessagesForAdmin = Array.isArray(res.studentMessages) ? res.studentMessages : [];
       unreadStudentMsgForAdminCount = Number(res.unreadStudentMessagesCount || 0);
 
-      updateMenuForRole();
+     updateMenuForRole();
       updateAdminHeaderAndBadges();
+      refreshTeacherAssignments(true);
       filterOrders();
       renderAdminStudentMessagesList();
       populateAdminMsgRecipients();
@@ -4053,6 +4230,395 @@
             refreshAdminData(true);
           } else {
             showMessageModal('Error', (res && res.message) || (error && error.message) || 'Failed to delete teacher.', 'alert-triangle');
+          }
+        }
+      });
+    }
+  // ====== FREE ASSIGNMENTS MODULE (SEPARATE FROM BOOKED SERVICES) ======
+    function buildDownloadUrl(url, fileName) {
+      const raw = String(url || '').trim();
+      if (!/^https?:\/\//i.test(raw)) return '#';
+      const sep = raw.includes('?') ? '&' : '?';
+      return `${raw}${sep}download=${encodeURIComponent(fileName || 'assignment')}`;
+    }
+
+    function renderFileActionLinks(files, isChecked = false) {
+      const arr = Array.isArray(files) ? files : [];
+      if (!arr.length) return '<small style="color:#94a3b8;">None</small>';
+      return arr.map(d => {
+        const cls = isChecked ? 'doc-link-pill corrected' : 'doc-link-pill';
+        const dlUrl = esc(buildDownloadUrl(d.url, d.name));
+        return `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:4px;">
+            <a class="${cls}" href="${safeUrl(d.url)}" target="_blank" rel="noopener noreferrer" title="Open in new tab">
+              ${icon(isChecked ? 'check-circle' : 'file-text')} ${esc(d.name)}
+            </a>
+            <a class="btn btn-outline btn-xs" href="${dlUrl}" download="${esc(d.name)}" title="Download file">
+              ${icon('download')} Download
+            </a>
+          </div>`;
+      }).join('');
+    }
+
+    function updateAssignmentBadges() {
+      const uBadge = document.getElementById('sidebar-user-assign-badge');
+      if (uBadge) {
+        if (unreadStudentAssignCount > 0) {
+          uBadge.innerText = String(unreadStudentAssignCount);
+          uBadge.classList.remove('hidden');
+        } else {
+          uBadge.classList.add('hidden');
+        }
+      }
+      const aBadge = document.getElementById('sidebar-admin-assign-badge');
+      if (aBadge) {
+        if (pendingAdminAssignCount > 0) {
+          aBadge.innerText = String(pendingAdminAssignCount);
+          aBadge.classList.remove('hidden');
+        } else {
+          aBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    // --- Student side ---
+    function handleStudentAssignmentFilesSelected(event) {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        if (file.size > MAX_SINGLE_FILE_BYTES) {
+          showMessageModal('File Too Large', `"${file.name}" exceeds the 10 MB per-file limit.`, 'alert-triangle');
+          continue;
+        }
+        const exists = selectedStudentAssignFiles.some(
+          f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+        );
+        if (!exists) selectedStudentAssignFiles.push(file);
+      }
+      event.target.value = '';
+      renderSelectedFilesList('student-assign-files-list', selectedStudentAssignFiles, 'removeStudentAssignFile');
+    }
+
+    function removeStudentAssignFile(index) {
+      selectedStudentAssignFiles.splice(index, 1);
+      renderSelectedFilesList('student-assign-files-list', selectedStudentAssignFiles, 'removeStudentAssignFile');
+    }
+
+    async function handleStudentAssignmentSubmit(e) {
+      e.preventDefault();
+      const recipient = document.getElementById('assign-teacher').value;
+      const subject = document.getElementById('assign-subject').value.trim();
+      const title = document.getElementById('assign-title').value.trim();
+      const note = document.getElementById('assign-note').value.trim();
+      const msgEl = document.getElementById('student-assign-msg');
+      const btn = document.getElementById('student-assign-submit-btn');
+
+      msgEl.innerText = '';
+      if (!subject || !title) {
+        msgEl.style.color = '#d93025';
+        msgEl.innerText = 'Subject and assignment title are required.';
+        return;
+      }
+      if (!selectedStudentAssignFiles.length) {
+        showMessageModal('File Required', 'Please attach at least one assignment file before submitting.', 'paperclip');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Uploading Assignment...';
+      try {
+        const prefix = loggedInEmail.split('@')[0].replace(/[^a-zA-Z0-9_-]/g, '_') || 'student';
+        const uploadedFiles = await uploadFilesToSupabase(selectedStudentAssignFiles, 'assignment-submissions', prefix);
+
+        const { data: res, error } = await db.rpc('submit_free_assignment', {
+          p_student_email: loggedInEmail,
+          p_recipient_email: recipient,
+          p_subject: subject,
+          p_title: title,
+          p_student_note: note,
+          p_files: uploadedFiles
+        });
+
+        if (error || !res || !res.success) {
+          throw new Error((res && res.message) || (error && error.message) || 'Upload failed.');
+        }
+
+        selectedStudentAssignFiles = [];
+        renderSelectedFilesList('student-assign-files-list', selectedStudentAssignFiles, 'removeStudentAssignFile');
+        e.target.reset();
+        msgEl.style.color = '#188038';
+        msgEl.innerText = res.message || 'Assignment submitted.';
+        showMessageModal('Assignment Uploaded', res.message, 'check-circle');
+        refreshStudentAssignments(true);
+      } catch (err) {
+        msgEl.style.color = '#d93025';
+        msgEl.innerText = err.message || 'Failed to upload assignment.';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `${icon('upload')} Submit Free Assignment`;
+      }
+    }
+
+    async function refreshStudentAssignments(silent = false) {
+      if (currentRole !== 'user') return;
+      const btn = document.getElementById('user-assign-refresh-btn');
+      if (!silent && btn) { btn.disabled = true; btn.innerText = 'Refreshing...'; }
+
+      const { data: res, error } = await db.rpc('get_student_assignments', { p_student_email: loggedInEmail });
+      if (!silent && btn) { btn.disabled = false; btn.innerHTML = `${icon('refresh-cw')} Refresh`; }
+
+      if (error || !res || !res.success) {
+        if (!silent) showMessageModal('Error', (res && res.message) || (error && error.message) || 'Failed to load assignments.', 'alert-triangle');
+        return;
+      }
+
+      studentAssignmentsData = Array.isArray(res.assignments) ? res.assignments : [];
+      unreadStudentAssignCount = Number(res.unreadCheckedCount || 0);
+      if (Array.isArray(res.teachers)) populateStudentTeacherSelects(res.teachers);
+
+      renderStudentAssignmentsTable();
+      const view = document.getElementById('user-assignments-view');
+      const isViewing = view && !view.classList.contains('hidden');
+      if (isViewing && unreadStudentAssignCount > 0) {
+        const { error: readErr } = await db.rpc('mark_student_assignments_read', { p_student_email: loggedInEmail });
+        if (!readErr) unreadStudentAssignCount = 0;
+      }
+      updateAssignmentBadges();
+    }
+
+    function renderStudentAssignmentsTable() {
+      const tbody = document.getElementById('student-assignments-tbody');
+      if (!tbody) return;
+      const filter = (document.getElementById('student-assign-filter')?.value) || 'ALL';
+      const rows = studentAssignmentsData.filter(a => filter === 'ALL' || a.status === filter);
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">No free assignments submitted yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(a => {
+        const isChecked = a.status === 'Checked';
+        const statusCls = isChecked ? 'badge-completed' : 'badge-pending';
+        const newTag = (isChecked && !a.feedbackReadByStudent) ? ' <span class="badge badge-new">New</span>' : '';
+        const noteHtml = a.studentNote ? `<div class="comment-bubble user-comment">${esc(a.studentNote)}</div>` : '';
+        const gradeHtml = a.grade ? `<div style="margin-bottom:4px;"><span class="badge badge-teacher">Grade: ${esc(a.grade)}</span></div>` : '';
+        const checkedFilesHtml = Array.isArray(a.checkedFiles) && a.checkedFiles.length
+          ? renderFileActionLinks(a.checkedFiles, true)
+          : '';
+        const fbHtml = a.teacherFeedback
+          ? `<div class="comment-bubble admin-comment"><strong>${esc(a.checkedByName || 'Teacher')}:</strong> ${esc(a.teacherFeedback)}</div>`
+          : '';
+        const rightCell = (gradeHtml || checkedFilesHtml || fbHtml)
+          ? `${gradeHtml}${checkedFilesHtml}${fbHtml}`
+          : '<small style="color:#94a3b8;">Awaiting teacher review</small>';
+
+        return `
+          <tr>
+            <td><strong>${esc(a.assignmentCode)}</strong></td>
+            <td style="white-space:nowrap;">${esc(a.timestamp || '')}</td>
+            <td><strong>${esc(a.subject)}</strong><div style="font-size:12.5px; color:#475569;">${esc(a.title)}</div></td>
+            <td>${esc(a.recipientName || 'All Teachers')}</td>
+            <td>${renderFileActionLinks(a.studentFiles, false)}${noteHtml}</td>
+            <td>${rightCell}</td>
+            <td><span class="badge ${statusCls}">${esc(a.status)}</span>${newTag}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    // --- Teacher / Head Teacher side ---
+    async function refreshTeacherAssignments(silent = false) {
+      if (currentRole !== 'admin') return;
+      const { data: res, error } = await db.rpc('get_teacher_assignments', { p_admin_email: loggedInEmail });
+      if (error || !res || !res.success) {
+        if (!silent) showMessageModal('Error', (res && res.message) || (error && error.message) || 'Failed to load free assignments.', 'alert-triangle');
+        return;
+      }
+      adminAssignmentsData = Array.isArray(res.assignments) ? res.assignments : [];
+      pendingAdminAssignCount = Number(res.pendingCount || 0);
+      updateAssignmentBadges();
+      renderAdminAssignmentsTable();
+    }
+
+    function renderAdminAssignmentsTable() {
+      const tbody = document.getElementById('admin-assignments-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('admin-assign-search')?.value || '').trim().toLowerCase();
+      const filter = (document.getElementById('admin-assign-filter')?.value) || 'ALL';
+
+      const rows = adminAssignmentsData.filter(a => {
+        if (filter === 'Submitted' && a.status !== 'Submitted') return false;
+        if (filter === 'Checked' && a.status !== 'Checked') return false;
+        if (filter === 'DIRECT') {
+          const rec = String(a.recipientEmail || 'ALL').toLowerCase();
+          if (rec !== 'all' && rec !== loggedInEmail.toLowerCase()) return false;
+        }
+        if (!q) return true;
+        return `${a.assignmentCode} ${a.studentName} ${a.studentEmail} ${a.subject} ${a.title} ${a.studentNote} ${a.teacherFeedback}`
+          .toLowerCase().includes(q);
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b;">No free assignments match this filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(a => {
+        const aid = Number(a.rowIndex);
+        const isChecked = a.status === 'Checked';
+        const statusCls = isChecked ? 'badge-completed' : 'badge-pending';
+        const noteHtml = a.studentNote ? `<div class="comment-bubble user-comment">${esc(a.studentNote)}</div>` : '';
+        const gradeHtml = a.grade ? `<div style="margin-bottom:4px;"><span class="badge badge-teacher">Grade: ${esc(a.grade)}</span></div>` : '';
+        const checkedFilesHtml = Array.isArray(a.checkedFiles) && a.checkedFiles.length
+          ? renderFileActionLinks(a.checkedFiles, true)
+          : '';
+        const fbHtml = a.teacherFeedback
+          ? `<div class="comment-bubble admin-comment">${esc(a.teacherFeedback)}</div>`
+          : '';
+        const rightCell = (gradeHtml || checkedFilesHtml || fbHtml)
+          ? `${gradeHtml}${checkedFilesHtml}${fbHtml}`
+          : '<small style="color:#94a3b8;">Not checked yet</small>';
+
+        const checkBtn = `<button type="button" class="btn ${isChecked ? 'btn-outline' : 'btn-success'} btn-xs" onclick="openCheckAssignmentModal(${aid})">${icon('file-check')} ${isChecked ? 'Edit Feedback' : 'Check / Return'}</button>`;
+        const delBtn = isCurrentAdminSuper
+          ? `<button type="button" class="btn btn-danger btn-xs" onclick="confirmDeleteFreeAssignment(${aid})">${icon('trash-2')} Delete</button>`
+          : '';
+
+        return `
+          <tr>
+            <td><strong>${esc(a.assignmentCode)}</strong></td>
+            <td style="white-space:nowrap;">${esc(a.timestamp || '')}</td>
+            <td><strong>${esc(a.studentName)}</strong><div><a href="mailto:${esc(a.studentEmail)}">${esc(a.studentEmail)}</a></div></td>
+            <td><strong>${esc(a.subject)}</strong><div style="font-size:12.5px; color:#475569;">${esc(a.title)}</div><small style="color:#64748b;">To: ${esc(a.recipientName || 'All Teachers')}</small></td>
+            <td>${renderFileActionLinks(a.studentFiles, false)}${noteHtml}</td>
+            <td>${rightCell}</td>
+            <td><span class="badge ${statusCls}">${esc(a.status)}</span></td>
+            <td><div class="cell-btn-group">${checkBtn}${delBtn}</div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openCheckAssignmentModal(assignId) {
+      const a = adminAssignmentsData.find(x => Number(x.rowIndex) === Number(assignId));
+      if (!a) return;
+      activeAssignmentToCheck = a;
+      selectedTeacherCheckedFiles = [];
+      renderSelectedFilesList('check-assign-files-list', selectedTeacherCheckedFiles, 'removeTeacherCheckedFile');
+      const fi = document.getElementById('check-assign-files-input');
+      if (fi) fi.value = '';
+
+      document.getElementById('check-assign-summary').innerHTML =
+        `<strong>${esc(a.assignmentCode)}</strong> &bull; ${esc(a.studentName)} &bull; ${esc(a.subject)} — ${esc(a.title)}`;
+      document.getElementById('check-assign-student-files').innerHTML = renderFileActionLinks(a.studentFiles, false);
+
+      const noteBox = document.getElementById('check-assign-student-note');
+      if (a.studentNote) {
+        noteBox.classList.remove('hidden');
+        noteBox.innerHTML = `<div class="comment-bubble user-comment" style="white-space:pre-wrap;"><strong>Student Note:</strong> ${esc(a.studentNote)}</div>`;
+      } else {
+        noteBox.classList.add('hidden');
+        noteBox.innerHTML = '';
+      }
+
+      document.getElementById('check-assign-grade').value = a.grade || '';
+      document.getElementById('check-assign-feedback').value = a.teacherFeedback || '';
+      document.getElementById('check-assign-err').innerText = '';
+      document.getElementById('check-assignment-modal').classList.remove('hidden');
+    }
+
+    function closeCheckAssignmentModal() {
+      document.getElementById('check-assignment-modal').classList.add('hidden');
+      activeAssignmentToCheck = null;
+      selectedTeacherCheckedFiles = [];
+    }
+
+    function handleTeacherCheckedFilesSelected(event) {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        if (file.size > MAX_SINGLE_FILE_BYTES) {
+          showMessageModal('File Too Large', `"${file.name}" exceeds the 10 MB per-file limit.`, 'alert-triangle');
+          continue;
+        }
+        const exists = selectedTeacherCheckedFiles.some(
+          f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+        );
+        if (!exists) selectedTeacherCheckedFiles.push(file);
+      }
+      event.target.value = '';
+      renderSelectedFilesList('check-assign-files-list', selectedTeacherCheckedFiles, 'removeTeacherCheckedFile');
+    }
+
+    function removeTeacherCheckedFile(index) {
+      selectedTeacherCheckedFiles.splice(index, 1);
+      renderSelectedFilesList('check-assign-files-list', selectedTeacherCheckedFiles, 'removeTeacherCheckedFile');
+    }
+
+    async function submitCheckFreeAssignment() {
+      if (!activeAssignmentToCheck) return;
+      const grade = document.getElementById('check-assign-grade').value.trim();
+      const feedback = document.getElementById('check-assign-feedback').value.trim();
+      const errEl = document.getElementById('check-assign-err');
+      const btn = document.getElementById('submit-check-assign-btn');
+      const existingChecked = Array.isArray(activeAssignmentToCheck.checkedFiles) ? activeAssignmentToCheck.checkedFiles.length : 0;
+
+      errEl.innerText = '';
+      if (!grade && !feedback && !selectedTeacherCheckedFiles.length && !existingChecked) {
+        errEl.innerText = 'Please enter a grade, write feedback, or attach a checked file.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = selectedTeacherCheckedFiles.length ? 'Uploading Checked File(s)...' : 'Saving...';
+
+      try {
+        let uploaded = [];
+        if (selectedTeacherCheckedFiles.length > 0) {
+          uploaded = await uploadFilesToSupabase(
+            selectedTeacherCheckedFiles,
+            'assignment-checked',
+            safeCode(activeAssignmentToCheck.assignmentCode) || 'asg'
+          );
+        }
+
+        const { data: res, error } = await db.rpc('check_free_assignment', {
+          p_assignment_id: Number(activeAssignmentToCheck.rowIndex),
+          p_grade: grade,
+          p_teacher_feedback: feedback,
+          p_checked_files: uploaded,
+          p_admin_email: loggedInEmail
+        });
+
+        if (error || !res || !res.success) {
+          throw new Error((res && res.message) || (error && error.message) || 'Failed to save feedback.');
+        }
+
+        closeCheckAssignmentModal();
+        showMessageModal('Assignment Checked', res.message, 'check-circle');
+        refreshTeacherAssignments(true);
+      } catch (err) {
+        errEl.innerText = err.message || 'Failed to save checked assignment.';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `${icon('check')} Save &amp; Mark Checked`;
+      }
+    }
+
+    function confirmDeleteFreeAssignment(assignId) {
+      if (!isCurrentAdminSuper) return;
+      const a = adminAssignmentsData.find(x => Number(x.rowIndex) === Number(assignId));
+      showConfirmModal({
+        title: 'Delete Free Assignment',
+        message: `Permanently delete ${a ? `${a.assignmentCode} (${a.title})` : 'this assignment'}?`,
+        iconName: 'trash-2',
+        yesBtnClass: 'btn-danger',
+        onYes: async () => {
+          const { data: res, error } = await db.rpc('delete_free_assignment', {
+            p_assignment_id: Number(assignId),
+            p_admin_email: loggedInEmail
+          });
+          if (!error && res && res.success) {
+            showMessageModal('Deleted', res.message, 'trash-2');
+            refreshTeacherAssignments(true);
+          } else {
+            showMessageModal('Error', (res && res.message) || (error && error.message) || 'Failed to delete assignment.', 'alert-triangle');
           }
         }
       });
