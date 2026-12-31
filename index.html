@@ -2864,17 +2864,17 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       // Session token state (in memory — clears automatically on tab close/reload)
     let currentSessionToken = '';
-    const _rawRpc = sb.rpc.bind(sb);
-    const PUBLIC_RPCS = new Set(['login_user_or_admin', 'register_user', 'get_services']);
-    sb.rpc = (fnName, params = {}, options) => {
-      if (PUBLIC_RPCS.has(fnName)) {
-        return _rawRpc(fnName, params || {}, options);
-      }
-      const payload = Object.assign({}, params || {}, {
-        p_session_token: currentSessionToken || null
-      });
-      return _rawRpc(fnName, payload, options);
-    };
+const _rawRpc = db.rpc.bind(db);
+const PUBLIC_RPCS = new Set(['login_user_or_admin', 'register_user', 'get_services']);
+db.rpc = (fnName, params = {}, options) => {
+  if (PUBLIC_RPCS.has(fnName)) {
+    return _rawRpc(fnName, params || {}, options);
+  }
+  const payload = Object.assign({}, params || {}, {
+    p_session_token: currentSessionToken || null
+  });
+  return _rawRpc(fnName, payload, options);
+};
 
     // =========================================================================
     // 2. INLINE SVG ICONS
@@ -4319,7 +4319,9 @@
           currentSessionToken = data.sessionToken || '';
           return;
         }
-
+        
+        currentSessionToken = res.sessionToken || '';
+loggedInEmail = res.email || email;
         resetTurnstile('login');
         document.getElementById('login-form').reset();
 
