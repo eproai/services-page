@@ -2863,18 +2863,7 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       // Session token state (in memory — clears automatically on tab close/reload)
-    let currentSessionToken = '';
-const _rawRpc = db.rpc.bind(db);
-const PUBLIC_RPCS = new Set(['login_user_or_admin', 'register_user', 'get_services']);
-db.rpc = (fnName, params = {}, options) => {
-  if (PUBLIC_RPCS.has(fnName)) {
-    return _rawRpc(fnName, params || {}, options);
-  }
-  const payload = Object.assign({}, params || {}, {
-    p_session_token: currentSessionToken || null
-  });
-  return _rawRpc(fnName, payload, options);
-};
+  
 
     // =========================================================================
     // 2. INLINE SVG ICONS
@@ -3527,37 +3516,26 @@ db.rpc = (fnName, params = {}, options) => {
       document.getElementById('session-timer-text').innerText = `Session: ${formatClock(SESSION_TIMEOUT_MS)}`;
     }
 
-   function forceSessionLogout(reasonText) {
-  if (currentSessionToken) {
-    const tokenToRevoke = currentSessionToken;
-    currentSessionToken = '';
-    Promise.resolve(_rawRpc('logout_session', { p_session_token: tokenToRevoke })).catch(() => {});
-  }
-  resetAppOnLoad();
-  showMessageModal(
-    'Logged Out',
-    reasonText || 'You have been logged out safely.',
-    reasonText ? 'warning' : 'info'
-  );
-}
+  function forceSessionLogout(reasonText) {
+      resetAppOnLoad();
+      showMessageModal(
+        'Logged Out',
+        reasonText || 'You have been logged out safely.',
+        reasonText ? 'warning' : 'info'
+      );
+    }
 
    function confirmLogout() {
-  openConfirmModal(
-    'Confirm Logout',
-    'Are you sure you want to log out of your account?',
-    () => {
-      if (currentSessionToken) {
-        const tokenToRevoke = currentSessionToken;
-        currentSessionToken = '';
-        _rawRpc('logout_session', { p_session_token: tokenToRevoke }).catch(() => {});
-      }
-      resetAppOnLoad();
-      showMessageModal('Logged Out', 'You have signed out safely.', 'info');
-    },
-    { danger: true, yesLabel: 'Yes, Logout', icon: 'log-out' }
-  );
-}
-
+      openConfirmModal(
+        'Confirm Logout',
+        'Are you sure you want to log out of your account?',
+        () => {
+          resetAppOnLoad();
+          showMessageModal('Logged Out', 'You have signed out safely.', 'info');
+        },
+        { danger: true, yesLabel: 'Yes, Logout', icon: 'log-out' }
+      );
+    }
     // =========================================================================
     // 8. MOBILE SIDEBAR, SCOPED MENUS & ROUTE GUARDS
     // =========================================================================
@@ -4316,12 +4294,9 @@ db.rpc = (fnName, params = {}, options) => {
         if (!data || !data.success) {
           showInlineMsg('login-msg', (data && data.message) || 'Invalid email or password.', true);
           resetTurnstile('login');
-          currentSessionToken = data.sessionToken || '';
           return;
         }
-        
-        currentSessionToken = res.sessionToken || '';
-loggedInEmail = res.email || email;
+
         resetTurnstile('login');
         document.getElementById('login-form').reset();
 
